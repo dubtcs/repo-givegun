@@ -1,6 +1,6 @@
 Supplies a loadout of your choosing at the start of a run. Through the in game UI or config file, you can select items and their quantity to be spawned at the start of the first round.
 
-Only necessary for the host.
+Only necessary for the host. Supports modded items.
 
 ## In Game UI
 
