@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using System.Linq;
 using MenuLib;
 using MenuLib.MonoBehaviors;
 using SingularityGroup.HotReload;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace loadout;
 
@@ -20,11 +22,27 @@ static class LoadoutUI
         }
     }
 
+    static private void ResetValuesToZero()
+    {
+        foreach (string s in Loadout.loadout.Keys)
+        {
+            Loadout.loadout[s] = 0;
+            sliders[s].value = 0;
+        }
+    }
+
     static private void CreateItemEntries(REPOPopupPage menu)
     {
         if (Loadout.IsEnabledAndMaster())
         {
+            // Showing presets UI and spacers
             menu.AddElementToScrollView(view => MenuAPI.CreateREPOSpacer(view, size: new Vector2(0, 20)).rectTransform);
+            menu.AddElementToScrollView(view =>
+            {
+                REPOLabel label = MenuAPI.CreateREPOLabel("PRESETS", view, Vector2.zero);
+                label.labelTMP.fontSize = 24;
+                return label.rectTransform;
+            });
             menu.AddElementToScrollView(view =>
                 {
                     REPOSlider slider = MenuAPI.CreateREPOSlider("Preset", string.Empty, nv =>
@@ -35,17 +53,57 @@ static class LoadoutUI
                 });
             menu.AddElementToScrollView(view =>
             {
-                REPOLabel label = MenuAPI.CreateREPOLabel("Set an item quantity to -1 to spawn one for each player.", view, Vector2.zero);
-                label.labelTMP.fontSize = 12;
+                REPOButton b = MenuAPI.CreateREPOButton("Load Preset", () =>
+                {
+                    Loadout.SetLoadoutFromString(Loadout.loadouts[selected_loadout - 1], true);
+                    foreach (string s in StatsManager.instance.itemDictionary.Keys)
+                    {
+                        sliders[s].value = Loadout.loadout[s];
+                    }
+                }, view); // menu.rectTransform.localPosition.x + (585f - 370f)
+                return b.rectTransform;
+            });
+            menu.AddElementToScrollView(view =>
+            {
+                REPOButton b = MenuAPI.CreateREPOButton("Save Preset", () =>
+                {
+                    Loadout.loadouts[selected_loadout - 1] = Loadout.GetLoadoutString();
+                    Loadout.SavePresets();
+                }, view); // 370f
+                return b.rectTransform;
+            });
+
+            // Showing item count UI and spacers
+            menu.AddElementToScrollView(view => MenuAPI.CreateREPOSpacer(view, size: new Vector2(0, 20)).rectTransform);
+            menu.AddElementToScrollView(view =>
+            {
+                REPOLabel label = MenuAPI.CreateREPOLabel("ITEM COUNTS", view, Vector2.zero);
+                label.labelTMP.fontSize = 24;
                 return label.rectTransform;
             });
+            menu.AddElementToScrollView(view =>
+            {
+                REPOLabel label = MenuAPI.CreateREPOLabel("Set an item quantity to -1 to spawn one for each player.", view, Vector2.zero);
+                label.labelTMP.fontSize = 12;
+                label.labelTMP.color = Color.gray;
+                label.labelTMP.alignment = TMPro.TextAlignmentOptions.Left;
+                return label.rectTransform;
+            });
+            menu.AddElementToScrollView(view =>
+                {
+                    REPOButton b = MenuAPI.CreateREPOButton("Reset All To Zero", ResetValuesToZero, view);
+                    return b.rectTransform;
+                }
+            );
             menu.AddElementToScrollView(view => MenuAPI.CreateREPOSpacer(view, size: new Vector2(0, 20)).rectTransform);
+
             sliders.Clear();
             foreach (string s in StatsManager.instance.itemDictionary.Keys)
             {
                 menu.AddElementToScrollView(view =>
                 {
-                    REPOSlider slider = MenuAPI.CreateREPOSlider(s, string.Empty, nv =>
+                    string s2 = Loadout.use_full_names.Value ? s : s.Split(" ", 2).Last();
+                    REPOSlider slider = MenuAPI.CreateREPOSlider(s2, string.Empty, nv =>
                     {
                         int value = Loadout.loadout[s];
                         if (int.TryParse(nv.ToString(), out value))
@@ -85,6 +143,11 @@ static class LoadoutUI
         }
     }
 
+    static private void OnCloseMenu()
+    {
+        Loadout.item_list.Value = Loadout.GetLoadoutString();
+    }
+
     static private void Loadout_OpenUI()
     {
         FetchItems();
@@ -92,32 +155,18 @@ static class LoadoutUI
         menu.OpenPage(false);
         menu.onEscapePressed += () =>
         {
-            Loadout.item_list.Value = Loadout.GetLoadoutString();
+            OnCloseMenu();
             return true;
         };
         CreateItemEntries(menu);
-        if (Loadout.IsEnabledAndMaster())
+        menu.AddElement(parent =>
         {
-            menu.AddElement(parent =>
+            REPOButton b = MenuAPI.CreateREPOButton("BACK", () =>
             {
-                MenuAPI.CreateREPOButton("SAVE PRESET", () =>
-                {
-                    Loadout.loadouts[selected_loadout - 1] = Loadout.GetLoadoutString();
-                    Loadout.SavePresets();
-                }, parent, new Vector2(370f, 18f));
-            });
-            menu.AddElement(parent =>
-            {
-                MenuAPI.CreateREPOButton("LOAD PRESET", () =>
-                {
-                    Loadout.SetLoadoutFromString(Loadout.loadouts[selected_loadout - 1], true);
-                    foreach (string s in StatsManager.instance.itemDictionary.Keys)
-                    {
-                        sliders[s].value = Loadout.loadout[s];
-                    }
-                }, parent, new Vector2(585f, 18f));
-            });
-        }
+                OnCloseMenu();
+                menu.ClosePage(true);
+            }, parent, new Vector2(370f, 18f)); // 370f
+        });
     }
 
     static public void CreateMenus()

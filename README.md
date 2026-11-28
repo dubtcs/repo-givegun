@@ -2,6 +2,8 @@ Supplies a loadout of your choosing at the start of a run. Through the in game U
 
 Only necessary for the host. Supports modded items.
 
+For help or feedback, please use the repo modding discord "released-mods" channel and search for my mod "Loadout". If on nexus, you can also leave a comment.
+
 ## In Game UI
 
 You can access the in game UI from either the lobby screen or pause menu.
